@@ -46,24 +46,18 @@ const main = async () => {
     EthAddress.fromString(forwarderAddress),
   )
 
-  const gateway = await deployMethod
-    .send({
-      from: account.getAddress(),
-      contractAddressSalt: Fr.random(),
-      universalDeploy: true,
-      fee: { paymentMethod },
-    })
-    .deployed({
-      timeout: 120000,
-    })
-
-  logger.info("Gateway deployed, registering...")
-  await wallet.registerContract({
-    instance: gateway.instance,
-    artifact: AztecGateway7683Contract.artifact,
+  const sentTx = deployMethod.send({
+    from: account.getAddress(),
+    contractAddressSalt: Fr.random(),
+    universalDeploy: true,
+    fee: { paymentMethod },
   })
 
-  logger.info(`gateway deployed: ${gateway.address.toString()}`)
+  const gateway = await sentTx.deployed({
+    timeout: 120000,
+  })
+
+  logger.info(`Gateway deployed: ${gateway.address.toString()}`)
 }
 
 main().catch((err) => {
