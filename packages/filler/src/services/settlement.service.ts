@@ -1,4 +1,5 @@
-import { sha256ToField } from "@aztec/foundation/crypto"
+import { sha256ToField } from "@aztec/foundation/crypto/sha256"
+import { BlockNumber } from "@aztec/foundation/branded-types"
 import { AztecAddress } from "@aztec/aztec.js/addresses"
 import { EthAddress } from "@aztec/aztec.js/addresses"
 import { Fr } from "@aztec/aztec.js/fields"
@@ -31,7 +32,7 @@ import forwarderAbi from "../abis/forwarder.js"
 import l2Gateway7683Abi from "../abis/l2Gateway7683.js"
 import anchorRegistryAbi from "../abis/anchorRegistry.js"
 import rollupAbi from "../abis/rollup.js"
-import { AztecGateway7683Contract } from "../artifacts/AztecGateway7683/AztecGateway7683.js"
+import { AztecGateway7683Contract } from "@substancelabs/aztec-gateway-7683"
 import type { BaseServiceOpts } from "./base.service.js"
 import type { Order } from "../types.js"
 import type MultiClient from "../MultiClient.js"
@@ -228,7 +229,7 @@ class SettlementService extends BaseService {
 
       const gateway = await AztecGateway7683Contract.at(
         AztecAddress.fromString(this.aztecGatewayAddress),
-        this.aztecWallet,
+        this.aztecWallet.getWallet(),
       )
 
       const message = [
@@ -248,7 +249,7 @@ class SettlementService extends BaseService {
 
       const orderSettlementBlockNumber = (await gateway.methods
         .get_order_settlement_block_number(Fr.fromBufferReduce(Buffer.from(order.orderId.slice(2), "hex")))
-        .simulate({ from: this.aztecWallet.getAddress() })) as bigint
+        .simulate({ from: this.aztecWallet.fillerAccount.getAddress() })) as bigint
 
       const l1Client = this.evmMultiClient.getClientByChain(this.l1Chain)
       let provenBlockNumber: bigint
@@ -286,7 +287,7 @@ class SettlementService extends BaseService {
 
       witness = await computeL2ToL1MembershipWitness(
         this.aztecWallet.getAztecNode(),
-        parseInt(orderSettlementBlockNumber.toString()),
+        BlockNumber(parseInt(orderSettlementBlockNumber.toString())),
         l2ToL1Message,
       )
 
