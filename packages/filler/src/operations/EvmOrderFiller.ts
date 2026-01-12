@@ -68,7 +68,7 @@ export const fillOrderOnEvm = async (
     chain: chianConfig.chain,
     functionName: "approve",
   })
-  await publicClient.waitForTransactionReceipt({ hash: txHash })
+  await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 360_000 })
   logger.info(`Tokens approved. ${chianConfig.name}:${txHash}. Verifying allowance ...`)
 
   await verifyAllowance(

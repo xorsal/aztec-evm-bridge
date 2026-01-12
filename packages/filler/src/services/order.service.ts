@@ -3,7 +3,7 @@ import { Fr } from "@aztec/aztec.js/fields"
 import { Mutex } from "async-mutex"
 import type { Log } from "viem"
 
-import { AztecGateway7683Contract } from "../artifacts/AztecGateway7683/AztecGateway7683.js"
+import { AztecGateway7683Contract } from "@substancelabs/aztec-gateway-7683"
 import { ORDER_FILLED, ORDER_STATUS_FILLED, ORDER_STATUS_FILLED_PRIVATELY } from "../constants.js"
 import BaseService from "./base.service.js"
 import { OrderRepository } from "../repositories/OrderRepository.js"
@@ -58,7 +58,7 @@ class OrderService extends BaseService {
 
       const gateway = await AztecGateway7683Contract.at(
         AztecAddress.fromString(this.aztecGatewayAddress),
-        this.aztecWallet,
+        this.aztecWallet.getWallet(),
       )
 
       const orderIds = orders.map(({ orderId }) => orderId)
@@ -67,7 +67,7 @@ class OrderService extends BaseService {
         newOrdersStatus.push(
           (await gateway.methods
             .get_order_status(Fr.fromHexString(orderId))
-            .simulate({ from: this.aztecWallet.getAddress() })) as bigint,
+            .simulate({ from: this.aztecWallet.fillerAccount.getAddress() })) as bigint,
         )
       }
 
@@ -133,7 +133,7 @@ class OrderService extends BaseService {
         args: { orderId },
       } = log as any
 
-      this.logger.info(`New order detected on /*this.l2EvmChain.name*/}. order id: ${orderId}. processing it ...`) // Move to the watcher
+      this.logger.info(`New order detected on /*{this.l2EvmChain.name*/}. order id: ${orderId}. processing it ...`) // Move to the watcher
       if (await this.orderRepository.findByOrderId(orderId)) {
         this.logger.info(`order ${orderId} already processed. skipping it ...`)
         return

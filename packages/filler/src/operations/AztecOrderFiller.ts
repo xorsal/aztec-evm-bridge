@@ -6,7 +6,7 @@ import type { Log } from "viem"
 import { Logger } from "winston"
 
 import { getPaymentMethod } from "../utils/aztec.js"
-import { AztecGateway7683Contract } from "../artifacts/AztecGateway7683/AztecGateway7683.js"
+import { AztecGateway7683Contract } from "@substancelabs/aztec-gateway-7683"
 import {
   AZTEC_7683_CHAIN_ID,
   ORDER_STATUS_FILLED,
@@ -56,9 +56,10 @@ export const fillOrderOnAztec = async (
     throw new Error(`Token ${maxSpentToken} is not supported`)
   }
 
+  const wallet = aztecWallet.getWallet()
   const [token, aztecGateway] = await Promise.all([
-    TokenContract.at(outputToken, aztecWallet),
-    AztecGateway7683Contract.at(AztecAddress.fromString(aztecChainConfig.gateway), aztecWallet),
+    TokenContract.at(outputToken, wallet),
+    AztecGateway7683Contract.at(AztecAddress.fromString(aztecChainConfig.gateway), wallet),
   ])
 
   const orderType = `0x${originData.slice(538, 540)}`
@@ -78,12 +79,12 @@ export const fillOrderOnAztec = async (
   const paymentMethod = await getPaymentMethod()
   const nonce = Fr.fromHexString(`0x${originData.slice(386, 450)}`)
 
-  const aztecWalletAccountAddress = aztecWallet.getAddress()
+  const aztecWalletAccountAddress = aztecWallet.fillerAccount.getAddress()
 
   switch (nextOrderStatus) {
     case ORDER_STATUS_FILLED_PRIVATELY: {
       logger.info(`Creating authwit to fill the order ${orderId} ...`)
-      const witness = await aztecWallet.createAuthWit(aztecWalletAccountAddress, {
+      const witness = await wallet.createAuthWit(aztecWalletAccountAddress, {
         caller: aztecGateway.address,
         action: token.methods.transfer_private_to_public(
           aztecWalletAccountAddress,
@@ -113,7 +114,7 @@ export const fillOrderOnAztec = async (
       logger.info(`Setting public authwit to fill the order ${orderId} ...`)
       const recipient = `0x${originData.slice(66, 66 + 64)}`
       await (
-        await aztecWallet.setPublicAuthWit(
+        await wallet.setPublicAuthWit(
           aztecWalletAccountAddress,
           {
             caller: AztecAddress.fromString(aztecChainConfig.gateway),

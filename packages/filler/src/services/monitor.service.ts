@@ -105,12 +105,15 @@ export class Monitor {
 
   private async checkAztecBalance(chainConfig: AztecChainConfig) {
     try {
-      const address = this.aztecWallet.getAddress()
+      const address = this.aztecWallet.fillerAccount.getAddress()
       this.logger.info(`Checking Aztec balances for ${address.toString()}`)
 
       for (const token of chainConfig.tokens) {
         try {
-          const tokenContract = await TokenContract.at(AztecAddress.fromString(token.address), this.aztecWallet)
+          const tokenContract = await TokenContract.at(
+            AztecAddress.fromString(token.address),
+            this.aztecWallet.getWallet(),
+          )
 
           // Checking public balance
           const publicBalance = await tokenContract.methods.balance_of_public(address).simulate({ from: address })
